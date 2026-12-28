@@ -55,7 +55,7 @@ input { font-size: 16px; font-family: inherit; padding: 10px; border: 1px solid 
 <header>
   <div>
     <h1>Colores Azules</h1>
-    <div class="meta"><span id="ver">build 32</span><span id="panelName"></span></div>
+    <div class="meta"><span id="ver">build 33</span><span id="panelName"></span></div>
   </div>
   <div class="meta">Kept: <span id="count">0</span> · <a href="#" id="syncLink" style="color:inherit">Synced: <span id="synced">0</span>/<span id="events">0</span> (sign in)</a></div>
 </header>
@@ -63,7 +63,6 @@ input { font-size: 16px; font-family: inherit; padding: 10px; border: 1px solid 
 <nav>
   <button id="modeSets" aria-pressed="true">Palettes</button>
   <button id="modeTour" aria-pressed="false">Tournament</button>
-  <button id="modeOthers" aria-pressed="false" class="hidden">Other colours</button>
 </nav>
 
 <section id="setsView">
@@ -165,11 +164,6 @@ input { font-size: 16px; font-family: inherit; padding: 10px; border: 1px solid 
   </div>
   <h2 style="margin-top:12px">Spectrum</h2>
   <div class="swatches" id="spectrum"></div>
-  <p class="meta" style="margin:12px 0 6px">Palettes, blends and pure colours</p>
-  <label class="meta" style="display:flex;gap:8px;align-items:center"><input id="oth-pure" type="checkbox" style="min-height:auto;flex:none;width:20px;height:20px;padding:0"> Pure colours (ROYGBIV families)</label>
-  <label class="meta" style="display:flex;gap:8px;align-items:center;margin-top:6px"><input id="oth-mixed" type="checkbox" style="min-height:auto;flex:none;width:20px;height:20px;padding:0"> Blends (every pair, same saturation or value)</label>
-  <label class="meta" style="display:flex;gap:8px;align-items:center;margin-top:6px"><input id="oth-palettes" type="checkbox" style="min-height:auto;flex:none;width:20px;height:20px;padding:0"> Palettes of five (calibration and explore)</label>
-  <p class="hint" style="margin:6px 0 0">Shown in the Other colours tab, with the Blues. Ticking one switches to Blues. Built by a script, not an AI.</p>
   <h2 style="margin-top:12px">Background</h2>
   <div class="swatches" id="swatches"></div>
   <p class="hint" style="margin:8px 0 0">Cream is the default.</p>
@@ -1054,8 +1048,9 @@ function updateCounts() {
 }
 function setMode(mode) {
   const views = { sets: "setsView", tour: "tourView", neigh: "neighView", taste: "tasteView", palette: "palette", history: "historyView", others: "othersView", hearts: "heartsView" };
+  if (mode === "sets" || mode === "tour") closeSet();
   Object.entries(views).forEach(([k, id]) => $(id).classList.toggle("hidden", k !== mode));
-  const ids = { sets: "modeSets", tour: "modeTour", neigh: "modeNeigh", taste: "modeTaste", palette: "modePalette", history: "modeHistory", others: "modeOthers", hearts: "modeHearts" };
+  const ids = { sets: "modeSets", tour: "modeTour", neigh: "modeNeigh", taste: "modeTaste", palette: "modePalette", history: "modeHistory", hearts: "modeHearts" };
   Object.entries(ids).forEach(([k, id]) => $(id).setAttribute("aria-pressed", String(k === mode)));
   if (mode === "sets") renderSets();
   if (mode === "tour") startTournament();
@@ -1463,8 +1458,14 @@ const palItem = (p, set) => ({ id: p.id, family: "palette", set, hexes: p.hexes,
   harmony: p.harmony, style: p.style, anchor: p.anchor, source: p.source || "calibration" });
 
 // ---------- other colours: ROYGBIV pure families, blends, palettes of five (tools/colour_modes.py) ----------
-const OTHERS_KEY = "colores-azules-others-v1", KEPT_OTH_KEY = "colores-azules-kept-other-v1";
-let others = load(OTHERS_KEY, { pure: false, mixed: false, palettes: false });
+const KEPT_OTH_KEY = "colores-azules-kept-other-v1";
+// the three other sets are tiles in Spectrum, like the colours; one is open at a time, and they sit with the blues
+const SET_KEY = "colores-azules-set-v1";
+const SET_NAMES = { pure: "Pure colours", mixed: "Blends", palettes: "Palettes of five" };
+let openSet = load(SET_KEY, "");
+if (FAM !== "blue" || !Object.prototype.hasOwnProperty.call(SET_NAMES, openSet)) openSet = "";
+const setFlags = () => ({ pure: openSet === "pure", mixed: openSet === "mixed", palettes: openSet === "palettes" });
+let others = setFlags();
 let keptOther = load(KEPT_OTH_KEY, []);
 const OTH_PAGE = { pure: 16, mixed: 16, palettes: 8 };
 // the kept colours that belong to a set (palettes by set, the others by family)
@@ -1494,8 +1495,6 @@ function othSets() {
 const curSet = () => othSets().find(s => s.key === othFam) || null;
 function syncOthersNav() {
   const sets = othSets();
-  $("modeOthers").classList.toggle("hidden", sets.length === 0);
-  Object.keys(OTH_PAGE).forEach(g => { $("oth-" + g).checked = !!others[g]; });
   if (!sets.some(s => s.key === othFam)) othFam = sets.length ? sets[0].key : null;
 }
 function renderOthers() {
@@ -1515,7 +1514,7 @@ function renderOthers() {
   $("othTourOff").classList.toggle("hidden", !(set && othSetIsTour()));
   if (set && othSetIsTour()) othDuelRender();
   if (running) { $("othInfo").textContent = set.name + " · tournament"; $("othKept").innerHTML = ""; return; }
-  if (!set) { $("othInfo").textContent = "Turn a colour set on in settings (the gear) to explore it here."; $("othKept").innerHTML = ""; $("othKeepBtn").disabled = true; return; }
+  if (!set) { $("othInfo").textContent = "Pick a set under Spectrum in settings (the gear)."; $("othKept").innerHTML = ""; $("othKeepBtn").disabled = true; return; }
   $("othKeepBtn").disabled = false;
   const per = OTH_PAGE[set.group], pages = Math.max(1, Math.ceil(set.items.length / per));
   if (othPage >= pages) othPage = 0;
@@ -1647,18 +1646,9 @@ function keepOth() {
   updateCounts(); renderOthers();
 }
 $("othKeepBtn").onclick = keepOth;
-$("modeOthers").onclick = () => setMode("others");
-Object.keys(OTH_PAGE).forEach(g => {
-  $("oth-" + g).onchange = () => {
-    others[g] = $("oth-" + g).checked; save(OTHERS_KEY, others);
-    if (FAM !== "blue" && others[g]) { save("colores-azules-open-others", true); switchPanel("blue"); return; }
-    if (!others[g] && curSet() && curSet().group === g) othFam = null;
-    renderOthers();
-  };
-});
-
 // version log: the same lines as CHANGELOG.md (add to both on every merge)
 const VERSION_LOG = [
+  "**build 33** (2026-12-28): pure colours, blends and palettes of five are tiles under Spectrum, like the colours; the checkboxes and the Other colours tab are gone.",
   "**build 32** (2026-12-28): the colour choice moved from the header into settings, under Spectrum, beside pure colours, blends and palettes of five.",
   "**build 31** (2026-12-28): the six new panels are more varied: wider hue ranges, shades well apart in each batch, and every palette runs from dark to light. They start a fresh batch; kept colours stay.",
   "**build 30** (2026-12-28): colour panels for greens, yellows, browns, greys, reds and purples, each with its own batches, tournament, palette and taste; pick the panel in the header. Blues are unchanged.",
@@ -1686,14 +1676,30 @@ VERSION_LOG.forEach(line => { const li = document.createElement("li"); li.innerH
 function switchPanel(f) {
   try { localStorage.setItem(PANEL_KEY, f); location.reload(); } catch (e) { toast("This browser cannot save the choice of colour."); }
 }
-Object.keys(FAMILIES).forEach(f => {
+function paintSpectrum() {
+  document.querySelectorAll("#spectrum button").forEach(b => b.setAttribute("aria-pressed", String(openSet ? b.dataset.set === openSet : b.dataset.p === FAM)));
+  $("panelName").textContent = openSet ? " · " + SET_NAMES[openSet] : FAM !== "blue" ? " · " + PANEL.name : "";
+}
+function showSet(g) {
+  openSet = g; others = setFlags(); save(SET_KEY, g); paintSpectrum();
+}
+function closeSet() { if (openSet) showSet(""); }
+function openOthers(g) {
+  if (FAM !== "blue") { save(SET_KEY, g); switchPanel("blue"); return; }
+  showSet(g); othPage = 0; othSel = new Set(); setMode("others");
+}
+function spectrumTile(text, data, onPick) {
   const btn = document.createElement("button");
-  btn.dataset.p = f; btn.textContent = FAMILIES[f].name; btn.style.fontSize = "0.8rem";
-  btn.setAttribute("aria-pressed", String(f === FAM));
-  btn.onclick = () => { if (f !== FAM) switchPanel(f); };
+  Object.assign(btn.dataset, data); btn.textContent = text; btn.style.fontSize = "0.8rem";
+  btn.onclick = () => { $("drawer").classList.add("hidden"); $("gear").setAttribute("aria-expanded", "false"); onPick(); };
   $("spectrum").appendChild(btn);
-});
-if (FAM !== "blue") $("panelName").textContent = " · " + PANEL.name;
+}
+Object.keys(FAMILIES).forEach(f => spectrumTile(FAMILIES[f].name, { p: f }, () => {
+  save(SET_KEY, "");
+  if (f !== FAM) switchPanel(f); else setMode("sets");
+}));
+Object.keys(SET_NAMES).forEach(g => spectrumTile(SET_NAMES[g], { set: g }, () => openOthers(g)));
+paintSpectrum();
 
 // ---------- start: resume the saved batch and tournament, or build a new one ----------
 if (!restoreState()) buildBatch();
@@ -1701,8 +1707,7 @@ setFmt(currentFmt());
 updateCounts();
 renderPalette();
 syncOthersNav();
-setMode(load("colores-azules-open-others", false) && othSets().length ? "others" : "sets");
-try { localStorage.removeItem("colores-azules-open-others"); } catch (e) {}
+setMode(openSet ? "others" : "sets");
 if (getSession()) syncNow(true);
 </script>
 </body>
