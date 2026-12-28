@@ -2,6 +2,7 @@
 
 Every merge adds a line here and to the log in the settings panel (`VERSION_LOG` in `index.html`). Newest first.
 
+- **build 31** (2026-12-28): the six new panels are more varied: wider hue ranges, shades well apart in each batch, and every palette runs from dark to light. They start a fresh batch; kept colours stay.
 - **build 30** (2026-12-28): colour panels for greens, yellows, browns, greys, reds and purples, each with its own batches, tournament, palette and taste; pick the panel in the header. Blues are unchanged.
 - **build 29** (2026-11-30): hearts (tap the lower-left corner of any tile); Hearts screen with four similar colours, one named; Keep both for solid and blend tournaments; their results join the history, palettes stay separate; hearts and tournament results sync and read back.
 - **build 28** (2026-11-30): heat-map labels moved inside the frame; read-back from the database confirmed for existing history.

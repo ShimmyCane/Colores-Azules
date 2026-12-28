@@ -1,6 +1,6 @@
 # Colores Azules: brief
 
-Track B (studio design). Owner: Jimmy. Status: build 30 (2026-12-28), a swipe-through palette builder; blues first, with panels for six more colour families.
+Track B (studio design). Owner: Jimmy. Status: build 31 (2026-12-28), a swipe-through palette builder; blues first, with panels for six more colour families.
 
 ## What it is
 - Shows blues in rounds (16 at a time), swipe view, batches of 64, tournaments, and a palette of kept colours with names and hex codes.

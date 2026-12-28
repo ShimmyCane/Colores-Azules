@@ -55,7 +55,7 @@ input { font-size: 16px; font-family: inherit; padding: 10px; border: 1px solid 
 <header>
   <div>
     <h1>Colores Azules</h1>
-    <div class="meta"><span id="ver">build 30</span> · <label>Panel <select id="panelPick" aria-label="Colour panel" style="font:inherit;font-size:16px;color:var(--ink);background:var(--panel);border:1px solid var(--line);border-radius:4px;min-height:48px;padding:0 8px"></select></label></div>
+    <div class="meta"><span id="ver">build 31</span> · <label>Panel <select id="panelPick" aria-label="Colour panel" style="font:inherit;font-size:16px;color:var(--ink);background:var(--panel);border:1px solid var(--line);border-radius:4px;min-height:48px;padding:0 8px"></select></label></div>
   </div>
   <div class="meta">Kept: <span id="count">0</span> · <a href="#" id="syncLink" style="color:inherit">Synced: <span id="synced">0</span>/<span id="events">0</span> (sign in)</a></div>
 </header>
@@ -207,17 +207,17 @@ const span = (from, step, count) => Array.from({ length: count }, (_, n) => from
 const FAMILIES = {
   blue:   { name: "Blues",   hue: [170, 270], sats: S6, lights: L14, satCut: [35, 70], lightCut: [35, 65], edges: [186, 203, 220, 237, 253],
             hues: ["green-cyan", "turquoise", "sky", "cornflower", "ultramarine", "violet-indigo"] },
-  green:  { name: "Greens",  hue: [70, 170], sats: S6, lights: L14, satCut: [35, 70], lightCut: [35, 65],
-            hues: ["chartreuse", "leaf", "grass", "emerald", "jade", "teal-green"] },
-  yellow: { name: "Yellows", hue: [38, 68], sats: [36, 52, 68, 76, 84, 92, 100], lights: span(30, 4.5, 14), satCut: [60, 85], lightCut: [50, 70],
+  green:  { name: "Greens",  hue: [62, 184], sats: S6, lights: L14, satCut: [35, 70], lightCut: [35, 65],
+            hues: ["chartreuse", "leaf", "grass", "emerald", "jade", "teal"] },
+  yellow: { name: "Yellows", hue: [26, 76], sats: [36, 52, 68, 76, 84, 92, 100], lights: span(30, 4.5, 14), satCut: [60, 85], lightCut: [50, 70],
             hues: ["amber", "marigold", "gold", "sunflower", "lemon", "citron"] },
-  brown:  { name: "Browns",  hue: [12, 45], sats: [18, 28, 38, 48, 58, 68], lights: span(10, 4, 14), satCut: [33, 53], lightCut: [26, 42],
+  brown:  { name: "Browns",  hue: [4, 50], sats: [18, 28, 38, 48, 58, 68, 80], lights: span(10, 4, 14), satCut: [33, 53], lightCut: [26, 42],
             hues: ["russet", "chestnut", "cinnamon", "walnut", "caramel", "tan"] },
-  grey:   { name: "Greys",   hue: [0, 359], sats: [0, 3, 6, 9, 12, 16], lights: L14, satCut: [4, 11], lightCut: [35, 65],
+  grey:   { name: "Greys",   hue: [0, 359], sats: [0, 3, 6, 9, 12, 16, 22], lights: L14, satCut: [4, 11], lightCut: [35, 65],
             hues: ["rose-grey", "sand-grey", "sage-grey", "sea-grey", "blue-grey", "lilac-grey"] },
-  red:    { name: "Reds",    hue: [335, 375], sats: S6, lights: L14, satCut: [35, 70], lightCut: [35, 65],
+  red:    { name: "Reds",    hue: [322, 390], sats: S6, lights: L14, satCut: [35, 70], lightCut: [35, 65],
             hues: ["raspberry", "crimson", "cherry", "scarlet", "vermilion", "coral-red"] },
-  purple: { name: "Purples", hue: [260, 335], sats: S6, lights: L14, satCut: [35, 70], lightCut: [35, 65],
+  purple: { name: "Purples", hue: [248, 342], sats: S6, lights: L14, satCut: [35, 70], lightCut: [35, 65],
             hues: ["indigo", "violet", "amethyst", "purple", "plum", "magenta"] }
 };
 const PANEL_KEY = "colores-azules-panel-v1";
@@ -290,6 +290,7 @@ const blankAxes = () => ({ hue: [0, 0, 0, 0, 0, 0], sat: [0, 0, 0], light: [0, 0
 const BANDS = ["morning", "afternoon", "evening", "night"];
 const blankPrefs = () => ({ ...blankAxes(), boost: {}, bands: Object.fromEntries(BANDS.map(b => [b, blankAxes()])) });
 ["kept", "prefs", "state", "history"].forEach(k => { KEY[k] = forPanel(KEY[k]); });
+if (FAM !== "blue") KEY.state += "-r2";   // the ranges widened in build 31
 let kept = load(KEY.kept, []);
 let prefs = load(KEY.prefs, blankPrefs());
 if (!prefs.bands) prefs.bands = Object.fromEntries(BANDS.map(b => [b, blankAxes()]));
@@ -356,26 +357,62 @@ function hiddenSet() {
 function makeKey() {
   return new Date().toISOString().replace(/[-:.TZ]/g, "").slice(0, 14) + "-" + Math.random().toString(36).slice(2, 6);
 }
+// a batch with its shades well apart: each pick is the most different of a few candidates, still weighted by taste
+function variedBatch(pool, repeats) {
+  const gap = (i, j) => { const p = BLUES[i].lab, q = BLUES[j].lab; return Math.hypot(p[0] - q[0], p[1] - q[1], p[2] - q[2]); };
+  const chosen = repeats.slice(), taken = new Set(chosen);
+  // taste is worked out once per batch: a running total of the weights, searched for each weighted draw
+  const taste = new Map(pool.map(i => [i, score(i)]));
+  let total = 0;
+  const running = pool.map(i => total += Math.exp(taste.get(i)));
+  const draw = () => { const r = Math.random() * total; let lo = 0, hi = pool.length - 1; while (lo < hi) { const m = (lo + hi) >> 1; if (running[m] < r) lo = m + 1; else hi = m; } return pool[lo]; };
+  while (chosen.length < 64) {
+    let best = -1, far = -Infinity;
+    for (let c = 0; c < 40; c++) {
+      const i = c % 4 ? pool[Math.floor(Math.random() * pool.length)] : draw();
+      if (taken.has(i)) continue;
+      let d = chosen.length ? Infinity : 0;
+      for (const j of chosen) d = Math.min(d, gap(i, j));
+      const value = d * (1 + 0.1 * (taste.get(i) || 0));
+      if (value > far) { far = value; best = i; }
+    }
+    if (best < 0) continue;
+    chosen.push(best); taken.add(best);
+  }
+  return chosen;
+}
+// deal from dark to light, so every palette holds the whole range
+function dealPages(list, size) {
+  const pages = Array.from({ length: Math.ceil(list.length / size) }, () => []);
+  list.slice().sort((a, b) => BLUES[a].lab[0] - BLUES[b].lab[0]).forEach((i, k) => pages[k % pages.length].push(i));
+  pages.forEach(p => { for (let k = p.length - 1; k > 0; k--) { const j = Math.floor(Math.random() * (k + 1)); [p[k], p[j]] = [p[j], p[k]]; } });
+  return pages.flat();
+}
 function buildBatch() {
   setSize = wide() ? 16 : 8;
   const cells = Array.from({ length: 54 }, () => []);
   const hidden = hiddenSet();
   for (let i = 0; i < N; i++) if (!lastBatch.has(i) && !hidden.has(i)) cells[BLUES[i].cell].push(i);
   const picks = [];
-  cells.forEach(c => { if (c.length) picks.push(weightedPick(c)); });
+  if (FAM === "blue") cells.forEach(c => { if (c.length) picks.push(weightedPick(c)); });
   // 8 repeats of blues shown in earlier batches, once there is history
   const repeats = [];
   const pool = [...new Set(shown)].filter(i => !lastBatch.has(i) && !hidden.has(i) && !picks.includes(i));
   if (pool.length >= 16) while (repeats.length < 8) repeats.push(weightedPick(pool.filter(i => !repeats.includes(i))));
   const all = picks.concat(repeats);
-  while (all.length < 64) {
+  while (FAM === "blue" && all.length < 64) {
     const extra = [];
     for (let i = 0; i < N; i++) if (!lastBatch.has(i) && !hidden.has(i) && !all.includes(i)) extra.push(i);
     if (!extra.length) break;
     all.push(weightedPick(extra));
   }
   for (let k = all.length - 1; k > 0; k--) { const j = Math.floor(Math.random() * (k + 1)); [all[k], all[j]] = [all[j], all[k]]; }
-  batch = all; lastBatch = new Set(batch); batchRepeats = new Set(repeats);
+  if (FAM === "blue") batch = all;
+  else {
+    const pool = BLUES.map((_, i) => i).filter(i => !lastBatch.has(i) && !hidden.has(i));
+    batch = dealPages(variedBatch(pool.length >= 64 ? pool : BLUES.map((_, i) => i), repeats), setSize);
+  }
+  lastBatch = new Set(batch); batchRepeats = new Set(repeats);
   shown = shown.concat(batch).slice(-2000);
   setNo = 0; gridPicked = new Set(); batchKeeps = []; batchDone = false;
   batchKey = makeKey(); batchPosted = false; tour = null;
@@ -1619,6 +1656,7 @@ Object.keys(OTH_PAGE).forEach(g => {
 
 // version log: the same lines as CHANGELOG.md (add to both on every merge)
 const VERSION_LOG = [
+  "**build 31** (2026-12-28): the six new panels are more varied: wider hue ranges, shades well apart in each batch, and every palette runs from dark to light. They start a fresh batch; kept colours stay.",
   "**build 30** (2026-12-28): colour panels for greens, yellows, browns, greys, reds and purples, each with its own batches, tournament, palette and taste; pick the panel in the header. Blues are unchanged.",
   "**build 29** (2026-11-30): hearts (tap the lower-left corner of any tile); Hearts screen with four similar colours, one named; Keep both for solid and blend tournaments; their results join the history, palettes stay separate; hearts and tournament results sync and read back.",
   "**build 28** (2026-11-30): heat-map labels moved inside the frame; read-back from the database confirmed for existing history.",
