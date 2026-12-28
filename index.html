@@ -25,7 +25,7 @@ button:disabled { opacity: 0.4; cursor: default; }
 input { font-size: 16px; font-family: inherit; padding: 10px; border: 1px solid var(--line); border-radius: 4px; background: var(--paper); color: var(--ink); min-height: 44px; flex: 1 1 180px; }
 .sw { position: relative; height: 110px; border: none; border-radius: 2px; cursor: pointer; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; display: flex; align-items: flex-end; padding: 8px; font-family: system-ui, -apple-system, "Helvetica Neue", Arial, sans-serif; font-weight: 200; font-size: 0.8rem; letter-spacing: 0.04em; }
 .sw.kept::after { content: "✓"; position: absolute; top: 6px; right: 6px; background: var(--panel); color: var(--ink); border-radius: 50%; width: 26px; height: 26px; text-align: center; line-height: 26px; font-size: 0.85rem; }
-.sw.picked { box-shadow: inset 0 0 0 5px var(--panel); }
+.sw.picked { outline: 2px solid #fff; outline-offset: -6px; }
 .sw.tall { height: min(62vh, 520px); font-size: 0.95rem; }
 .grid { display: grid; gap: 10px; }
 .hint { color: var(--muted); font-size: 0.9rem; text-align: center; }
@@ -55,7 +55,7 @@ input { font-size: 16px; font-family: inherit; padding: 10px; border: 1px solid 
 <header>
   <div>
     <h1>Colores Azules</h1>
-    <div class="meta"><span id="ver">build 34</span><span id="panelName"></span></div>
+    <div class="meta"><span id="ver">build 35</span><span id="panelName"></span></div>
   </div>
   <div class="meta">Kept: <span id="count">0</span> · <a href="#" id="syncLink" style="color:inherit">Synced: <span id="synced">0</span>/<span id="events">0</span> (sign in)</a></div>
 </header>
@@ -135,7 +135,7 @@ input { font-size: 16px; font-family: inherit; padding: 10px; border: 1px solid 
   <div class="hint" id="othInfo"></div>
   <div class="grid" id="othGrid" style="margin:8px auto"></div>
   <div class="actions"><button id="othKeepBtn" class="keep-btn">Keep selected, next page ▸</button></div>
-  <div class="actions" id="othTour"><button id="othTourBtn">Tournament of my kept in this set ▸</button></div>
+  <div class="actions" id="othTour"><button id="othTourBtn">Tournament of my kept in this set ▸</button><button id="othNew">New batch ↻</button></div>
   <div id="othDuelBox" class="hidden">
     <p class="hint" id="othDuelInfo"></p>
     <div class="duel" id="othDuel"></div>
@@ -287,6 +287,16 @@ const BANDS = ["morning", "afternoon", "evening", "night"];
 const blankPrefs = () => ({ ...blankAxes(), boost: {}, bands: Object.fromEntries(BANDS.map(b => [b, blankAxes()])) });
 ["kept", "prefs", "state", "history"].forEach(k => { KEY[k] = forPanel(KEY[k]); });
 if (FAM !== "blue") KEY.state += "-r2";   // the ranges widened in build 31
+// "kept" means picks from the batch in hand. Older choices stay in the events and the database; they are just not listed.
+const KEPT_RESET = Date.parse("2026-12-28T19:54:58Z");    // everything kept before this was cleared, on the owner's request
+const SINCE_KEY = "colores-azules-kept-since-v1";
+const keptSince = k => Math.max(KEPT_RESET, load(SINCE_KEY, {})[k] || 0);
+const startFresh = k => { const m = load(SINCE_KEY, {}); m[k] = Date.now(); save(SINCE_KEY, m); };
+if (load("colores-azules-reset-v1", 0) !== KEPT_RESET) {
+  Object.keys(FAMILIES).forEach(f => save("colores-azules-kept-v3" + (f === "blue" ? "" : "-" + f), []));
+  save("colores-azules-kept-other-v1", []); save("colores-azules-othtour-v1", null);
+  save("colores-azules-reset-v1", KEPT_RESET);
+}
 let kept = load(KEY.kept, []);
 let prefs = load(KEY.prefs, blankPrefs());
 if (!prefs.bands) prefs.bands = Object.fromEntries(BANDS.map(b => [b, blankAxes()]));
@@ -413,6 +423,7 @@ function buildBatch() {
   shown = shown.concat(batch).slice(-2000);
   setNo = 0; gridPicked = new Set(); batchKeeps = []; batchDone = false;
   batchKey = makeKey(); batchPosted = false; tour = null;
+  kept = []; save(KEY.kept, kept); startFresh(FAM); updateCounts();
   saveState();
 }
 function saveState() {
@@ -926,6 +937,7 @@ async function pullFromCloud(s) {
   keptOther = FAM === "blue" ? [] : keptOther;
   events.forEach(e => {
     const fam = e.family || "blue";
+    if (Date.parse(e.t) < keptSince(FAMILIES[fam] ? fam : "set-" + (e.set || setFromId(e.pid)))) return;
     if (FAMILIES[fam]) {
       if (fam !== FAM) return;
       if (e.type === "keep" || e.type === "champion") { if (e.hex && !kept.includes(e.hex)) kept.push(e.hex); }
@@ -1454,12 +1466,15 @@ let others = setFlags();
 let keptOther = load(KEPT_OTH_KEY, []);
 const OTH_PAGE = { pure: 16, mixed: 16, palettes: 8 };
 // the kept colours that belong to a set (palettes by set, the others by family)
-const keptIn = set => keptOther.filter(x => set.group === "palettes" ? x.family === "palette" : x.family === set.group);
+const keptIn = set => keptOther.filter(x => x.set === set.key);
 let othFam = null, othPage = 0, othSel = new Set();
 
 // pure colours, blends and palettes are dealt fresh, like the colour batches
 const setBatchKey = key => "colores-azules-setbatch-v1-" + key;
 const SEEN_KEY = "colores-azules-setseen-v1";
+const DONE_KEY = "colores-azules-setdone-v1";
+const isDone = key => !!load(DONE_KEY, {})[key];
+const markDone = (key, v) => { const m = load(DONE_KEY, {}); m[key] = v; save(DONE_KEY, m); };
 const GROUP_SETS = { pure: [["pure", "Pure colours"]], mixed: [["mixed-sat", "Blends: same saturation"], ["mixed-val", "Blends: same value"]], palettes: [["explore", "Palettes of five"]] };
 // hue, saturation and value (0 to 1) to hex
 function hsvHex(h, s, v) {
@@ -1507,6 +1522,9 @@ function dealSet(key) {
   }
   save(SEEN_KEY, seenList.slice(-3000));
   save(setBatchKey(key), items);
+  keptOther = keptOther.filter(x => x.set !== key && !(key === "explore" && x.family === "palette"));
+  save(KEPT_OTH_KEY, keptOther); startFresh("set-" + key); markDone(key, false);
+  if (othTour && othTour.set === key) { othTour = null; saveOthTour(); }
   return items;
 }
 function othSets() {
@@ -1538,12 +1556,15 @@ function renderOthers() {
   if (running) { $("othInfo").textContent = set.name + " · tournament"; $("othKept").innerHTML = ""; return; }
   if (!set) { $("othInfo").textContent = "Pick a set under Spectrum in settings (the gear)."; $("othKept").innerHTML = ""; $("othKeepBtn").disabled = true; return; }
   $("othKeepBtn").disabled = false;
+  const done = isDone(set.key);
+  $("othKeepBtn").classList.toggle("hidden", done);
   const per = OTH_PAGE[set.group], pages = Math.max(1, Math.ceil(set.items.length / per));
   if (othPage >= pages) othPage = 0;
   $("othInfo").textContent = set.name + " · page " + (othPage + 1) + " of " + pages + " · " + othSel.size + " selected";
   grid.style.gridTemplateColumns = set.group === "palettes" ? "repeat(2,1fr)" : "repeat(4,1fr)";
   grid.style.maxWidth = set.group === "palettes" ? "520px" : "420px";
-  set.items.slice(othPage * per, othPage * per + per).forEach(it => {
+  if (done) $("othInfo").textContent = set.name + " · batch complete · " + keptIn(set).length + " kept";
+  (done ? [] : set.items.slice(othPage * per, othPage * per + per)).forEach(it => {
     const el = othTileEl(it, false);
     el.onclick = () => { othSel.has(it.id) ? othSel.delete(it.id) : othSel.add(it.id); renderOthers(); };
     grid.appendChild(el);
@@ -1650,6 +1671,7 @@ function addOtherHistory() {
   save(KEY.history, hist.slice(0, 200));
 }
 $("othTourBtn").onclick = startOthTour;
+$("othNew").onclick = () => { const set = curSet(); if (!set) return; dealSet(set.key); othPage = 0; othSel = new Set(); renderOthers(); };
 $("othTourOff").onclick = () => { othTour = null; saveOthTour(); renderOthers(); };
 function othSetIsTour() { return !!othTour && othTour.set === (curSet() || {}).key; }
 function keepOth() {
@@ -1665,12 +1687,13 @@ function keepOth() {
   othSel = new Set();
   const pages = Math.ceil(set.items.length / per);
   if (othPage + 1 < pages) othPage++;
-  else { dealSet(set.key); othPage = 0; toast("New batch"); }
+  else { markDone(set.key, true); othPage = 0; }
   updateCounts(); renderOthers();
 }
 $("othKeepBtn").onclick = keepOth;
 // version log: the same lines as CHANGELOG.md (add to both on every merge)
 const VERSION_LOG = [
+  "**build 35** (2026-12-28): everything kept is cleared and every new batch starts with nothing kept; picked squares get a two pixel white frame; a finished set batch offers its tournament or a new batch.",
   "**build 34** (2026-12-28): every tap on a Spectrum tile deals a new batch with nothing already shown; pure colours, blends and palettes are generated fresh in place of fixed lists (the fixed calibration tab is gone).",
   "**build 33** (2026-12-28): pure colours, blends and palettes of five are tiles under Spectrum, like the colours; the checkboxes and the Other colours tab are gone.",
   "**build 32** (2026-12-28): the colour choice moved from the header into settings, under Spectrum, beside pure colours, blends and palettes of five.",
@@ -1731,7 +1754,9 @@ paintSpectrum();
 // ---------- start: resume the saved batch and tournament, or build a new one ----------
 const fresh = load("colores-azules-fresh-v1", false);
 try { localStorage.removeItem("colores-azules-fresh-v1"); } catch (e) {}
-if (!restoreState() || (fresh && !load("colores-azules-set-v1", ""))) buildBatch();
+// a batch saved before the clear is replaced too (its key starts with the UTC time it was made)
+const stale = () => batchKey.slice(0, 14) < new Date(KEPT_RESET).toISOString().replace(/[-:T]/g, "").slice(0, 14);
+if (!restoreState() || stale() || (fresh && !load("colores-azules-set-v1", ""))) buildBatch();
 setFmt(currentFmt());
 updateCounts();
 renderPalette();

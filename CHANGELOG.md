@@ -2,6 +2,7 @@
 
 Every merge adds a line here and to the log in the settings panel (`VERSION_LOG` in `index.html`). Newest first.
 
+- **build 35** (2026-12-28): everything kept is cleared and every new batch starts with nothing kept; picked squares get a two pixel white frame; a finished set batch offers its tournament or a new batch.
 - **build 34** (2026-12-28): every tap on a Spectrum tile deals a new batch with nothing already shown; pure colours, blends and palettes are generated fresh in place of fixed lists (the fixed calibration tab is gone).
 - **build 33** (2026-12-28): pure colours, blends and palettes of five are tiles under Spectrum, like the colours; the checkboxes and the Other colours tab are gone.
 - **build 32** (2026-12-28): the colour choice moved from the header into settings, under Spectrum, beside pure colours, blends and palettes of five.

@@ -1,6 +1,6 @@
 # Colores Azules: brief
 
-Track B (studio design). Owner: Jimmy. Status: build 34 (2026-12-28), a swipe-through palette builder; blues first, with panels for six more colour families.
+Track B (studio design). Owner: Jimmy. Status: build 35 (2026-12-28), a swipe-through palette builder; blues first, with panels for six more colour families.
 
 ## What it is
 - Shows blues in rounds (16 at a time), swipe view, batches of 64, tournaments, and a palette of kept colours with names and hex codes.
@@ -16,6 +16,8 @@ Track B (studio design). Owner: Jimmy. Status: build 34 (2026-12-28), a swipe-th
 - Data files load with a version query (`?v=`) so a cached copy cannot hide a new file.
 
 - Colour panels (build 30): `FAMILIES` in `index.html` sets each panel's hue, saturation and lightness ranges. Each panel has its own batch, tournament, palette, history and taste; blue keeps its original storage keys. Events carry `family` (a panel name, or pure, mixed, palette). The colour is chosen in settings under Spectrum, not on the main screen (owner preference). Pure colours, blends and palettes of five are Spectrum tiles beside the colours (no sub panel, no checkboxes); they sit with the blues. Every tap on a tile deals a new batch of unseen colours (owner preference), so the 8 repeat blues and their repeat check no longer happen.
+
+- Kept means the batch in hand (owner decision, build 35): a new batch empties it, including "My palette". Hearts and tournament history are the lasting record. Nothing is deleted from the database; `KEPT_RESET` and local "since" times hide older keeps.
 
 ## Open
 - Learned taste for panels other than blue stays on the device (`ca_taste` holds blue only). Choices, winners and hearts sync for every panel.
