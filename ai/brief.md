@@ -1,6 +1,6 @@
 # Colores Azules: brief
 
-Track B (studio design). Owner: Jimmy. Status: build 31 (2026-12-28), a swipe-through palette builder; blues first, with panels for six more colour families.
+Track B (studio design). Owner: Jimmy. Status: build 32 (2026-12-28), a swipe-through palette builder; blues first, with panels for six more colour families.
 
 ## What it is
 - Shows blues in rounds (16 at a time), swipe view, batches of 64, tournaments, and a palette of kept colours with names and hex codes.
@@ -15,7 +15,7 @@ Track B (studio design). Owner: Jimmy. Status: build 31 (2026-12-28), a swipe-th
 - Desktop: arrow keys and buttons as well as swipe and drag.
 - Data files load with a version query (`?v=`) so a cached copy cannot hide a new file.
 
-- Colour panels (build 30): `FAMILIES` in `index.html` sets each panel's hue, saturation and lightness ranges. Each panel has its own batch, tournament, palette, history and taste; blue keeps its original storage keys. Events carry `family` (a panel name, or pure, mixed, palette). The "Other colours" fixed sets show only in Blues.
+- Colour panels (build 30): `FAMILIES` in `index.html` sets each panel's hue, saturation and lightness ranges. Each panel has its own batch, tournament, palette, history and taste; blue keeps its original storage keys. Events carry `family` (a panel name, or pure, mixed, palette). The colour is chosen in settings under Spectrum, not on the main screen (owner preference). The "Other colours" fixed sets show only in Blues.
 
 ## Open
 - Learned taste for panels other than blue stays on the device (`ca_taste` holds blue only). Choices, winners and hearts sync for every panel.

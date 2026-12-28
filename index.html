@@ -55,7 +55,7 @@ input { font-size: 16px; font-family: inherit; padding: 10px; border: 1px solid 
 <header>
   <div>
     <h1>Colores Azules</h1>
-    <div class="meta"><span id="ver">build 31</span> · <label>Panel <select id="panelPick" aria-label="Colour panel" style="font:inherit;font-size:16px;color:var(--ink);background:var(--panel);border:1px solid var(--line);border-radius:4px;min-height:48px;padding:0 8px"></select></label></div>
+    <div class="meta"><span id="ver">build 32</span><span id="panelName"></span></div>
   </div>
   <div class="meta">Kept: <span id="count">0</span> · <a href="#" id="syncLink" style="color:inherit">Synced: <span id="synced">0</span>/<span id="events">0</span> (sign in)</a></div>
 </header>
@@ -163,6 +163,13 @@ input { font-size: 16px; font-family: inherit; padding: 10px; border: 1px solid 
     <button id="modeHistory" aria-pressed="false">Tournaments</button>
     <button id="modeHearts" aria-pressed="false">Hearts</button>
   </div>
+  <h2 style="margin-top:12px">Spectrum</h2>
+  <div class="swatches" id="spectrum"></div>
+  <p class="meta" style="margin:12px 0 6px">Palettes, blends and pure colours</p>
+  <label class="meta" style="display:flex;gap:8px;align-items:center"><input id="oth-pure" type="checkbox" style="min-height:auto;flex:none;width:20px;height:20px;padding:0"> Pure colours (ROYGBIV families)</label>
+  <label class="meta" style="display:flex;gap:8px;align-items:center;margin-top:6px"><input id="oth-mixed" type="checkbox" style="min-height:auto;flex:none;width:20px;height:20px;padding:0"> Blends (every pair, same saturation or value)</label>
+  <label class="meta" style="display:flex;gap:8px;align-items:center;margin-top:6px"><input id="oth-palettes" type="checkbox" style="min-height:auto;flex:none;width:20px;height:20px;padding:0"> Palettes of five (calibration and explore)</label>
+  <p class="hint" style="margin:6px 0 0">Shown in the Other colours tab, with the Blues. Ticking one switches to Blues. Built by a script, not an AI.</p>
   <h2 style="margin-top:12px">Background</h2>
   <div class="swatches" id="swatches"></div>
   <p class="hint" style="margin:8px 0 0">Cream is the default.</p>
@@ -172,11 +179,6 @@ input { font-size: 16px; font-family: inherit; padding: 10px; border: 1px solid 
   <details style="margin-top:12px"><summary style="cursor:pointer;font-size:0.9rem">Version log</summary>
     <ul id="verlog" style="font-size:0.8rem;line-height:1.4;padding-left:18px;margin:8px 0 0"></ul>
   </details>
-  <h2 style="margin-top:12px">Other colours</h2>
-  <label class="meta" style="display:flex;gap:8px;align-items:center"><input id="oth-pure" type="checkbox" style="min-height:auto;flex:none;width:20px;height:20px;padding:0"> Pure colours (ROYGBIV families)</label>
-  <label class="meta" style="display:flex;gap:8px;align-items:center;margin-top:6px"><input id="oth-mixed" type="checkbox" style="min-height:auto;flex:none;width:20px;height:20px;padding:0"> Blends (every pair, same saturation or value)</label>
-  <label class="meta" style="display:flex;gap:8px;align-items:center;margin-top:6px"><input id="oth-palettes" type="checkbox" style="min-height:auto;flex:none;width:20px;height:20px;padding:0"> Palettes of five (calibration and explore)</label>
-  <p class="hint" style="margin:6px 0 0">Shown in the Other colours tab. Tracked the same way as blues. Built by a script, not an AI.</p>
   <h2 style="margin-top:12px">Colours I have judged</h2>
   <div class="swatches" id="hideModes" style="grid-template-columns:1fr 1fr 1fr"></div>
   <p class="hint" style="margin:6px 0 0">Applies to the next new batch. Hidden colours do not come back.</p>
@@ -1649,6 +1651,7 @@ $("modeOthers").onclick = () => setMode("others");
 Object.keys(OTH_PAGE).forEach(g => {
   $("oth-" + g).onchange = () => {
     others[g] = $("oth-" + g).checked; save(OTHERS_KEY, others);
+    if (FAM !== "blue" && others[g]) { save("colores-azules-open-others", true); switchPanel("blue"); return; }
     if (!others[g] && curSet() && curSet().group === g) othFam = null;
     renderOthers();
   };
@@ -1656,6 +1659,7 @@ Object.keys(OTH_PAGE).forEach(g => {
 
 // version log: the same lines as CHANGELOG.md (add to both on every merge)
 const VERSION_LOG = [
+  "**build 32** (2026-12-28): the colour choice moved from the header into settings, under Spectrum, beside pure colours, blends and palettes of five.",
   "**build 31** (2026-12-28): the six new panels are more varied: wider hue ranges, shades well apart in each batch, and every palette runs from dark to light. They start a fresh batch; kept colours stay.",
   "**build 30** (2026-12-28): colour panels for greens, yellows, browns, greys, reds and purples, each with its own batches, tournament, palette and taste; pick the panel in the header. Blues are unchanged.",
   "**build 29** (2026-11-30): hearts (tap the lower-left corner of any tile); Hearts screen with four similar colours, one named; Keep both for solid and blend tournaments; their results join the history, palettes stay separate; hearts and tournament results sync and read back.",
@@ -1678,9 +1682,18 @@ const VERSION_LOG = [
 ];
 VERSION_LOG.forEach(line => { const li = document.createElement("li"); li.innerHTML = line.replace(/\*\*(.+?)\*\*/g, "<b>$1</b>"); $("verlog").appendChild(li); });
 
-// ---------- colour panel picker: each panel keeps its own state, so switching reloads the page ----------
-Object.keys(FAMILIES).forEach(f => { const o = document.createElement("option"); o.value = f; o.textContent = FAMILIES[f].name; o.selected = f === FAM; $("panelPick").appendChild(o); });
-$("panelPick").onchange = () => { try { localStorage.setItem(PANEL_KEY, $("panelPick").value); location.reload(); } catch (e) { toast("This browser cannot save the choice of panel."); } };
+// ---------- Spectrum (in settings): each colour keeps its own state, so switching reloads the page ----------
+function switchPanel(f) {
+  try { localStorage.setItem(PANEL_KEY, f); location.reload(); } catch (e) { toast("This browser cannot save the choice of colour."); }
+}
+Object.keys(FAMILIES).forEach(f => {
+  const btn = document.createElement("button");
+  btn.dataset.p = f; btn.textContent = FAMILIES[f].name; btn.style.fontSize = "0.8rem";
+  btn.setAttribute("aria-pressed", String(f === FAM));
+  btn.onclick = () => { if (f !== FAM) switchPanel(f); };
+  $("spectrum").appendChild(btn);
+});
+if (FAM !== "blue") $("panelName").textContent = " · " + PANEL.name;
 
 // ---------- start: resume the saved batch and tournament, or build a new one ----------
 if (!restoreState()) buildBatch();
@@ -1688,7 +1701,8 @@ setFmt(currentFmt());
 updateCounts();
 renderPalette();
 syncOthersNav();
-setMode("sets");
+setMode(load("colores-azules-open-others", false) && othSets().length ? "others" : "sets");
+try { localStorage.removeItem("colores-azules-open-others"); } catch (e) {}
 if (getSession()) syncNow(true);
 </script>
 </body>
