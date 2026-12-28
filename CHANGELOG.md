@@ -2,6 +2,7 @@
 
 Every merge adds a line here and to the log in the settings panel (`VERSION_LOG` in `index.html`). Newest first.
 
+- **build 37** (2026-12-28): Yay or nay (settings): endless sheets of 16 colours proposed from your past choices, and a guess tournament of 64 chosen for the time and day, keeping score of how often it calls your pick.
 - **build 36** (2026-12-28): palettes of five are made from your own choices: variations of palettes you kept, palettes built on colour pairs you kept together, and new ones weighted to the styles and harmonies you keep. Colours run dark to light.
 - **build 35** (2026-12-28): everything kept is cleared and every new batch starts with nothing kept; picked squares get a two pixel white frame; a finished set batch offers its tournament or a new batch.
 - **build 34** (2026-12-28): every tap on a Spectrum tile deals a new batch with nothing already shown; pure colours, blends and palettes are generated fresh in place of fixed lists (the fixed calibration tab is gone).

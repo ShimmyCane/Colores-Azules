@@ -1,6 +1,6 @@
 # Colores Azules: brief
 
-Track B (studio design). Owner: Jimmy. Status: build 36 (2026-12-28), a swipe-through palette builder; blues first, with panels for six more colour families.
+Track B (studio design). Owner: Jimmy. Status: build 37 (2026-12-28), a swipe-through palette builder; blues first, with panels for six more colour families.
 
 ## What it is
 - Shows blues in rounds (16 at a time), swipe view, batches of 64, tournaments, and a palette of kept colours with names and hex codes.
@@ -20,6 +20,8 @@ Track B (studio design). Owner: Jimmy. Status: build 36 (2026-12-28), a swipe-th
 - Kept means the batch in hand (owner decision, build 35): a new batch empties it, including "My palette". Hearts and tournament history are the lasting record. Nothing is deleted from the database; `KEPT_RESET` and local "since" times hide older keeps.
 
 - Palettes of five (build 36) are learned in the page from the owner's events (`learnedPalettes`), so no taste data is committed. They replace the blue-anchor policy. Findings in `ai/palette_taste.md`; `tools/palette_taste.py` rebuilds the private log.
+
+- Colour genome (build 37): `traits` in `index.html` turns a colour into lightness, strength and hue traits, also by time of day and weekend; `trainGenome` fits weights to every single-colour choice. Yay or nay and the guess tournament log events with family `genome`, kept apart from the colour panels.
 
 ## Open
 - Learned taste for panels other than blue stays on the device (`ca_taste` holds blue only). Choices, winners and hearts sync for every panel.
