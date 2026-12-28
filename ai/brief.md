@@ -1,6 +1,6 @@
 # Colores Azules: brief
 
-Track B (studio design). Owner: Jimmy. Status: build 29 (2026-11-30), a swipe-through palette builder for shades of blue.
+Track B (studio design). Owner: Jimmy. Status: build 30 (2026-12-28), a swipe-through palette builder; blues first, with panels for six more colour families.
 
 ## What it is
 - Shows blues in rounds (16 at a time), swipe view, batches of 64, tournaments, and a palette of kept colours with names and hex codes.
@@ -15,7 +15,11 @@ Track B (studio design). Owner: Jimmy. Status: build 29 (2026-11-30), a swipe-th
 - Desktop: arrow keys and buttons as well as swipe and drag.
 - Data files load with a version query (`?v=`) so a cached copy cannot hide a new file.
 
+- Colour panels (build 30): `FAMILIES` in `index.html` sets each panel's hue, saturation and lightness ranges. Each panel has its own batch, tournament, palette, history and taste; blue keeps its original storage keys. Events carry `family` (a panel name, or pure, mixed, palette). The "Other colours" fixed sets show only in Blues.
+
 ## Open
+- Learned taste for panels other than blue stays on the device (`ca_taste` holds blue only). Choices, winners and hearts sync for every panel.
+- `tools/taste_analysis.py` does not split its readout by panel yet.
 - Photo licences: which sources to start with (Wikimedia Commons, Unsplash, Instagram accounts).
 - Tournament rules: how many winners per batch.
 - Palette questions in convo v0.3 (anchor, styles, size, dominance, calibration, merge) are not yet answered.

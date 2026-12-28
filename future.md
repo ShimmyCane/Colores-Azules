@@ -1,6 +1,6 @@
 # Colores Azules: future items (V2 and later)
 
-Parked on purpose. Nothing here is built. The current build stays blue only.
+Parked on purpose. Items are unbuilt unless marked.
 
 ## Context: night and screen (V2)
 - The time band already exists (morning, afternoon, evening, night). Night may need its own blues.
@@ -9,6 +9,7 @@ Parked on purpose. Nothing here is built. The current build stays blue only.
 - How long the screen has been in use: a session timer on the device. Not stored with the data unless Jimmy asks.
 
 ## Colour families (V2)
+Built in build 30, except showing primaries and secondaries together.
 - One version of the page per colour family, chosen from settings: blues (now), greens, yellows, browns, greys, reds, purples.
 - Then the primaries and secondaries together.
 - Each family gets its own history and its own taste profile, so one family does not steer another.
